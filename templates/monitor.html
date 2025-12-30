@@ -1,0 +1,588 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Real-Time Monitoring - Face Recognition System</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #f0f2f5;
+            color: #333;
+        }
+        .monitor-container {
+            max-width: 1200px;
+            margin: 20px auto;
+            padding: 20px;
+        }
+        .nav-menu {
+            background: white;
+            padding: 15px 20px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        .nav-menu a {
+            margin-right: 20px;
+            text-decoration: none;
+            color: #2196F3;
+            font-weight: 500;
+            transition: color 0.3s;
+        }
+        .nav-menu a:hover {
+            color: #0d47a1;
+        }
+        h1 {
+            color: #1a237e;
+            margin-bottom: 20px;
+        }
+        .control-panel {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        .control-buttons {
+            display: flex;
+            gap: 10px;
+            margin-top: 15px;
+        }
+        .btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 500;
+            transition: all 0.3s;
+        }
+        .btn-start {
+            background: #4CAF50;
+            color: white;
+        }
+        .btn-start:hover {
+            background: #45a049;
+        }
+        .btn-stop {
+            background: #f44336;
+            color: white;
+        }
+        .btn-stop:hover {
+            background: #da190b;
+        }
+        .video-container {
+            background: #000;
+            border-radius: 8px;
+            overflow: hidden;
+            margin-bottom: 20px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+        .video-feed {
+            width: 100%;
+            height: auto;
+            display: block;
+        }
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+        .stat-card {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        .stat-label {
+            font-size: 14px;
+            color: #666;
+            margin-bottom: 8px;
+        }
+        .stat-value {
+            font-size: 24px;
+            font-weight: bold;
+            color: #1a237e;
+        }
+        .status-indicator {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            display: inline-block;
+            margin-right: 8px;
+            animation: pulse 2s infinite;
+        }
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+        .status-online {
+            background: #4CAF50;
+        }
+        .status-offline {
+            background: #f44336;
+        }
+        .status-drift {
+            background: #ff9800;
+        }
+        .status-ok {
+            background: #4CAF50;
+        }
+        .drift-status {
+            padding: 8px 16px;
+            border-radius: 20px;
+            display: inline-block;
+            font-weight: 500;
+        }
+        .drift-status.ok {
+            background: #e8f5e9;
+            color: #2e7d32;
+        }
+        .drift-status.drift {
+            background: #fff3e0;
+            color: #e65100;
+        }
+        .current-detection {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+        .current-detection h2 {
+            color: white;
+            margin-bottom: 10px;
+        }
+        .detection-info {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .person-name {
+            font-size: 28px;
+            font-weight: bold;
+        }
+        .confidence {
+            font-size: 18px;
+            opacity: 0.9;
+        }
+        
+        /* Drift Alert Notification */
+        .drift-notification {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 8px 24px rgba(0,0,0,0.2);
+            padding: 20px;
+            max-width: 400px;
+            z-index: 9999;
+            animation: slideIn 0.3s ease-out;
+        }
+
+        @keyframes slideIn {
+            from {
+                transform: translateX(400px);
+                opacity: 0;
+            }
+            to {
+                transform: translateX(0);
+                opacity: 1;
+            }
+        }
+
+        .drift-notification.slide-out {
+            animation: slideOut 0.3s ease-in forwards;
+        }
+
+        @keyframes slideOut {
+            from {
+                transform: translateX(0);
+                opacity: 1;
+            }
+            to {
+                transform: translateX(400px);
+                opacity: 0;
+            }
+        }
+
+        .drift-notification-header {
+            display: flex;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+
+        .drift-notification-icon {
+            font-size: 32px;
+            margin-right: 15px;
+        }
+
+        .drift-notification-title {
+            font-size: 18px;
+            font-weight: bold;
+            color: #e65100;
+        }
+
+        .drift-notification-body {
+            margin-bottom: 15px;
+            line-height: 1.6;
+        }
+
+        .drift-notification-person {
+            font-size: 20px;
+            font-weight: bold;
+            color: #1a237e;
+            margin: 10px 0;
+        }
+
+        .drift-notification-psi {
+            font-size: 14px;
+            color: #666;
+        }
+
+        .drift-notification-actions {
+            display: flex;
+            gap: 10px;
+        }
+
+        .drift-notification-btn {
+            flex: 1;
+            padding: 10px;
+            border: none;
+            border-radius: 6px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .drift-notification-btn-retrain {
+            background: #4CAF50;
+            color: white;
+        }
+
+        .drift-notification-btn-retrain:hover {
+            background: #45a049;
+        }
+
+        .drift-notification-btn-ignore {
+            background: #f5f5f5;
+            color: #333;
+        }
+
+        .drift-notification-btn-ignore:hover {
+            background: #e0e0e0;
+        }
+    </style>
+</head>
+<body>
+    <div class="monitor-container">
+        <div class="nav-menu">
+            <a href="/">Dashboard</a>
+            <a href="/monitor">Monitor</a>
+            <a href="/logs">Logs</a>
+            <a href="/register">Register</a>
+        </div>
+        
+        <h1>🎥 Real-Time Face Monitoring</h1>
+        
+        <div class="control-panel">
+            <h2>System Controls</h2>
+            <div style="margin-top: 10px;">
+                <span class="status-indicator" id="monitoring-status"></span>
+                <span id="monitoring-text">Checking status...</span>
+            </div>
+            <div class="control-buttons">
+                <button class="btn btn-start" onclick="startMonitoring()">▶ Start Monitoring</button>
+                <button class="btn btn-stop" onclick="stopMonitoring()">⏹ Stop Monitoring</button>
+            </div>
+        </div>
+        
+        <div class="current-detection" id="current-detection">
+            <h2>Current Detection</h2>
+            <div class="detection-info">
+                <div>
+                    <div class="person-name" id="person-name">No face detected</div>
+                    <div class="confidence" id="confidence">--</div>
+                </div>
+                <div>
+                    <span class="drift-status ok" id="drift-status">OK</span>
+                </div>
+            </div>
+        </div>
+        
+        <div class="video-container">
+            <img src="{{ url_for('video_feed') }}" class="video-feed" alt="Live Video Feed">
+        </div>
+        
+        <div class="stats-grid">
+            <div class="stat-card">
+                <div class="stat-label">Camera Status</div>
+                <div class="stat-value">
+                    <span class="status-indicator" id="camera-status"></span>
+                    <span id="camera-text">--</span>
+                </div>
+            </div>
+            
+            <div class="stat-card">
+                <div class="stat-label">Total Detections</div>
+                <div class="stat-value" id="total-detections">0</div>
+            </div>
+            
+            <div class="stat-card">
+                <div class="stat-label">Faces Detected</div>
+                <div class="stat-value" id="total-faces">0</div>
+            </div>
+            
+            <div class="stat-card">
+                <div class="stat-label">Last Update</div>
+                <div class="stat-value" id="last-update" style="font-size: 14px;">--</div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function startMonitoring() {
+            fetch('/api/control/start', { method: 'POST' })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        alert('Monitoring started successfully!');
+                    } else {
+                        alert('Error: ' + data.message);
+                    }
+                })
+                .catch(error => {
+                    console.error('Error:', error);
+                    alert('Failed to start monitoring');
+                });
+        }
+
+        function stopMonitoring() {
+            fetch('/api/control/stop', { method: 'POST' })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        alert('Monitoring stopped successfully!');
+                    } else {
+                        alert('Error: ' + data.message);
+                    }
+                })
+                .catch(error => {
+                    console.error('Error:', error);
+                    alert('Failed to stop monitoring');
+                });
+        }
+
+        function checkStatus() {
+            fetch('/api/status')
+                .then(response => response.json())
+                .then(data => {
+                    const monitoringIndicator = document.getElementById('monitoring-status');
+                    const monitoringText = document.getElementById('monitoring-text');
+                    const cameraIndicator = document.getElementById('camera-status');
+                    const cameraText = document.getElementById('camera-text');
+                    
+                    if (data.success && data.monitoring_active) {
+                        monitoringIndicator.className = 'status-indicator status-online';
+                        monitoringText.textContent = 'Monitoring Active';
+                    } else {
+                        monitoringIndicator.className = 'status-indicator status-offline';
+                        monitoringText.textContent = 'Monitoring Inactive';
+                    }
+                    
+                    if (data.camera_connected) {
+                        cameraIndicator.className = 'status-indicator status-online';
+                        cameraText.textContent = 'Connected';
+                    } else {
+                        cameraIndicator.className = 'status-indicator status-offline';
+                        cameraText.textContent = 'Disconnected';
+                    }
+                })
+                .catch(error => console.error('Error checking status:', error));
+        }
+
+        function fetchStats() {
+            fetch('/api/stats')
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        const stats = data.stats;
+                        
+                        document.getElementById('total-detections').textContent = stats.total_detections || 0;
+                        document.getElementById('total-faces').textContent = stats.total_faces || 0;
+                        
+                        if (stats.current_person && stats.current_person !== 'Unknown') {
+                            document.getElementById('person-name').textContent = stats.current_person;
+                            document.getElementById('confidence').textContent = 
+                                `Confidence: ${(stats.confidence * 100).toFixed(1)}%`;
+                        } else {
+                            document.getElementById('person-name').textContent = 'No face detected';
+                            document.getElementById('confidence').textContent = '--';
+                        }
+                        
+                        const driftStatus = document.getElementById('drift-status');
+                        if (stats.psi_status === 'DRIFT') {
+                            driftStatus.className = 'drift-status drift';
+                            driftStatus.textContent = '⚠ DRIFT DETECTED';
+                        } else {
+                            driftStatus.className = 'drift-status ok';
+                            driftStatus.textContent = '✓ OK';
+                        }
+                        
+                        if (stats.last_detection_time) {
+                            const date = new Date(stats.last_detection_time);
+                            document.getElementById('last-update').textContent = date.toLocaleTimeString();
+                        }
+                    }
+                })
+                .catch(error => console.error('Error fetching stats:', error));
+        }
+
+        // Drift Alert System
+        let shownAlerts = new Set();
+
+        function checkDriftAlerts() {
+            fetch('/api/drift_alerts')
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success && data.alerts && data.alerts.length > 0) {
+                        data.alerts.forEach(alert => {
+                            if (!shownAlerts.has(alert.id)) {
+                                showDriftNotification(alert);
+                                shownAlerts.add(alert.id);
+                            }
+                        });
+                    }
+                })
+                .catch(error => console.error('Error checking drift alerts:', error));
+        }
+
+        function showDriftNotification(alert) {
+            // Check if notification already exists
+            if (document.getElementById(`drift-notif-${alert.id}`)) {
+                return;
+            }
+
+            const notification = document.createElement('div');
+            notification.id = `drift-notif-${alert.id}`;
+            notification.className = 'drift-notification';
+            notification.innerHTML = `
+                <div class="drift-notification-header">
+                    <div class="drift-notification-icon">⚠️</div>
+                    <div class="drift-notification-title">Drift Detected!</div>
+                </div>
+                <div class="drift-notification-body">
+                    <div class="drift-notification-person">${alert.person}</div>
+                    <div class="drift-notification-psi">PSI Value: ${alert.psi_value.toFixed(4)}</div>
+                    <p style="margin-top: 10px; font-size: 14px; color: #666;">
+                        Model drift has been detected. Would you like to retrain the model?
+                    </p>
+                </div>
+                <div class="drift-notification-actions">
+                    <button class="drift-notification-btn drift-notification-btn-retrain" 
+                            onclick="approveDriftAlert('${alert.id}')">
+                        🔄 Retrain Now
+                    </button>
+                    <button class="drift-notification-btn drift-notification-btn-ignore" 
+                            onclick="ignoreDriftAlert('${alert.id}')">
+                        ✖ Ignore
+                    </button>
+                </div>
+            `;
+
+            document.body.appendChild(notification);
+
+            // Play notification sound (optional)
+            playNotificationSound();
+        }
+
+        function approveDriftAlert(alertId) {
+            const notification = document.getElementById(`drift-notif-${alertId}`);
+            
+            // Disable buttons to prevent double-click
+            const buttons = notification.querySelectorAll('button');
+            buttons.forEach(btn => btn.disabled = true);
+            
+            fetch(`/api/drift_alerts/${alertId}/approve`, { method: 'POST' })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        removeDriftNotification(notification);
+                        alert('✅ Retraining completed successfully!');
+                    } else {
+                        alert('❌ Retraining failed: ' + data.message);
+                        buttons.forEach(btn => btn.disabled = false);
+                    }
+                })
+                .catch(error => {
+                    console.error('Error approving drift alert:', error);
+                    alert('❌ Error: ' + error.message);
+                    buttons.forEach(btn => btn.disabled = false);
+                });
+        }
+
+        function ignoreDriftAlert(alertId) {
+            const notification = document.getElementById(`drift-notif-${alertId}`);
+            
+            fetch(`/api/drift_alerts/${alertId}/ignore`, { method: 'POST' })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        removeDriftNotification(notification);
+                    }
+                })
+                .catch(error => {
+                    console.error('Error ignoring drift alert:', error);
+                });
+        }
+
+        function removeDriftNotification(notification) {
+            notification.classList.add('slide-out');
+            setTimeout(() => {
+                notification.remove();
+            }, 300);
+        }
+
+        function playNotificationSound() {
+            // Optional: Play a subtle notification sound
+            try {
+                const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+                const oscillator = audioContext.createOscillator();
+                const gainNode = audioContext.createGain();
+                
+                oscillator.connect(gainNode);
+                gainNode.connect(audioContext.destination);
+                
+                oscillator.frequency.value = 800;
+                oscillator.type = 'sine';
+                
+                gainNode.gain.setValueAtTime(0.3, audioContext.currentTime);
+                gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.3);
+                
+                oscillator.start(audioContext.currentTime);
+                oscillator.stop(audioContext.currentTime + 0.3);
+            } catch (e) {
+                // Ignore if audio fails
+            }
+        }
+
+        // Update status every 2 seconds
+        checkStatus();
+        fetchStats();
+        setInterval(checkStatus, 2000);
+        setInterval(fetchStats, 1000);
+        
+        // Check for drift alerts every 3 seconds
+        setInterval(checkDriftAlerts, 3000);
+        checkDriftAlerts(); // Initial check
+    </script>
+</body>
+</html>

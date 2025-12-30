@@ -1,0 +1,31 @@
+# Python cache
+__pycache__/
+*.pyc
+*.pyo
+
+# Virtual environments
+venv/
+.env/
+
+# Ignore drift windows (temporary)
+drift_assets/
+
+# Ignore output images/videos
+outputs/
+*.png
+*.jpg
+*.jpeg
+*.mp4
+
+# Ignore OS trash
+Thumbs.db
+.DS_Store
+
+# Ignore temp files
+*.tmp
+*.bak
+
+# Allow baseline & initial assets (DO NOT ignore)
+# Allow models (DO NOT ignore)
+# Allow logs (DO NOT ignore)
+# Allow CSV (DO NOT ignore)
